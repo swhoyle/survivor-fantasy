@@ -51,11 +51,11 @@ jobs:
           Path('google_credentials.json').write_text(credentials, encoding='utf-8')
           PY
 
-      - name: Refresh contestants
-        run: python scripts/scrape_contestants.py --update-sheet
+      #- name: Refresh contestants
+      #  run: python scripts/scrape_contestants.py --update-sheet
 
-      - name: Refresh scoring rules
-        run: python scripts/scrape_rules.py --update-sheet
+      #- name: Refresh scoring rules
+      #  run: python scripts/scrape_rules.py --update-sheet
 
       - name: Refresh episode scores and rules
         run: python scripts/scrape_recaps.py --update-sheet
