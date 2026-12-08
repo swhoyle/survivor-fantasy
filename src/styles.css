@@ -2382,6 +2382,89 @@ dialog input {
   gap: 7px;
   padding: 8px;
 }
+.mobile-picks-grid {
+  --castaway-column-width: 118px;
+  --points-column-width: 34px;
+  --picks-column-width: 30px;
+  table-layout: fixed;
+}
+.mobile-picks-grid th,
+.mobile-picks-grid td {
+  padding: 3px 0;
+  text-align: center;
+}
+.mobile-picks-grid tr > * + * {
+  border-left: 1px solid var(--border);
+}
+.mobile-picks-grid th:first-child {
+  padding-inline: 4px;
+  text-align: left;
+}
+.mobile-picks-grid thead th:first-child {
+  width: var(--castaway-column-width);
+}
+.mobile-picks-grid thead th:nth-child(2) {
+  width: var(--points-column-width);
+}
+.mobile-picks-grid thead th:nth-child(3) {
+  width: var(--picks-column-width);
+}
+.mobile-picks-grid thead th {
+  vertical-align: bottom;
+}
+.mobile-picks-grid .member-tag,
+.mobile-picks-grid-vertical {
+  display: inline-block;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 10px;
+}
+.mobile-picks-grid .member-tag {
+  padding: 4px 1px;
+  text-transform: none;
+}
+.mobile-picks-grid-member {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+}
+.mobile-picks-grid-member .mobile-picks-grid-vertical {
+  text-transform: none;
+}
+@media (max-width: 415px) {
+  .mobile-picks-grid {
+    --castaway-column-width: 110px;
+    --points-column-width: 25px;
+    --picks-column-width: 23px;
+  }
+  .mobile-picks-grid-member {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+.mobile-picks-grid tbody th {
+  text-transform: none;
+  color: inherit;
+}
+.mobile-picks-grid .castaway-avatar {
+  display: none;
+}
+.mobile-picks-grid .eliminated-marker {
+  flex-shrink: 0;
+  margin-left: 0;
+}
+.mobile-picks-grid tfoot th,
+.mobile-picks-grid tfoot td {
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  text-transform: none;
+}
+.mobile-picks-grid-check {
+  color: var(--green);
+  font-size: 16px;
+  font-weight: 700;
+}
 .mobile-rank {
   width: 24px;
   height: 24px;

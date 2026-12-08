@@ -300,6 +300,53 @@ function MobileNavigation({ page, onNavigate }) {
   return <nav className="mobile-bottom-nav" aria-label="Mobile navigation">{pages.map((item) => <button key={item} type="button" className={current === item ? "active" : ""} aria-current={current === item ? "page" : undefined} onClick={() => onNavigate(item)}>{item === "Weekly Scores" ? "Weekly" : item}</button>)}</nav>;
 }
 
+function MobileEpisodePicks({ episode, rows, scoreboard, memberHues, memberDisplayNames }) {
+  const pickers = rows.flatMap((row) => row.Users);
+  if (!episode) return <p className="empty">No episodes available.</p>;
+
+  const totals = new Map(scoreboard.map((row) => [row.Username, row[episode]]));
+  const usernames = [...new Set([...totals.keys(), ...memberDisplayNames.keys(), ...pickers])]
+    .sort((left, right) => (totals.get(right) ?? -Infinity) - (totals.get(left) ?? -Infinity) || left.localeCompare(right));
+  if (!usernames.length) return <p className="empty">No league members available.</p>;
+
+  return (
+    <table className="mobile-picks-grid" aria-label={`Episode ${episodeNumber(episode)} picks`}>
+      <thead>
+        <tr>
+          <th scope="col">Castaway</th>
+          <th scope="col"><span className="mobile-picks-grid-vertical">Points</span></th>
+          <th scope="col"><span className="mobile-picks-grid-vertical">Picks</span></th>
+          {usernames.map((username) => {
+            const displayName = memberDisplayNames.get(username);
+            return <th scope="col" key={username}>
+              <div className="mobile-picks-grid-member">
+                <MemberTag username={username} hue={memberHues.get(username)} />
+                {displayName && displayName !== username && <span className="mobile-picks-grid-vertical">{displayName}</span>}
+              </div>
+            </th>;
+          })}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => <tr key={row.Name}>
+          <th scope="row"><CastawayIdentity name={row.Name} eliminated={row.Eliminated} /></th>
+          <td><Points value={row.Score} highlightPositive /></td>
+          <td>{row.Users.length || "-"}</td>
+          {usernames.map((username) => <td key={username}>
+            {row.Users.includes(username) && <span className="mobile-picks-grid-check" role="img" aria-label="Picked">✓</span>}
+          </td>)}
+        </tr>)}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colSpan={3}>Episode total</th>
+          {usernames.map((username) => <td key={username}><Points value={totals.get(username)} highlightPositive /></td>)}
+        </tr>
+      </tfoot>
+    </table>
+  );
+}
+
 function MobileDashboard(props) {
   const {
     page, data, episodes, members, scoreboard, visibleCastaways, currentWeek,
@@ -313,6 +360,7 @@ function MobileDashboard(props) {
   const [scorePeriod, setScorePeriod] = useState(() => sessionStorage.getItem("survivor-score-period") || "total");
   const [castawayQuery, setCastawayQuery] = useState("");
   const [eventEpisode, setEventEpisode] = useState(episodes.at(-1) || "");
+  const [weeklyBreakdown, setWeeklyBreakdown] = useState("castaways");
   const [openWeeklyPlayer, setOpenWeeklyPlayer] = useState("");
   const [openScoreboardMember, setOpenScoreboardMember] = useState("");
   const [openCastaway, setOpenCastaway] = useState("");
@@ -399,6 +447,11 @@ function MobileDashboard(props) {
     return <section className="mobile-page">
       <div className="section-heading"><div><h1>Weekly Scores</h1><p className="mobile-subtitle">Contestant points and league picks</p></div></div>
       <div className="mobile-week-switch"><button type="button" aria-label="Previous episode" disabled={weekIndex <= 0} onClick={() => setWeek(episodes[weekIndex - 1])}>‹</button><strong>{currentWeek ? "Episode " + episodeNumber(currentWeek) : "No episodes"}</strong><button type="button" aria-label="Next episode" disabled={weekIndex >= episodes.length - 1} onClick={() => setWeek(episodes[weekIndex + 1])}>›</button></div>
+      <div className="metric-toggle mobile-metric-toggle" role="group" aria-label="Weekly scores view">
+        <button type="button" className={weeklyBreakdown === "castaways" ? "active" : ""} aria-pressed={weeklyBreakdown === "castaways"} onClick={() => setWeeklyBreakdown("castaways")}>Castaways</button>
+        <button type="button" className={weeklyBreakdown === "picks" ? "active" : ""} aria-pressed={weeklyBreakdown === "picks"} onClick={() => setWeeklyBreakdown("picks")}>Picks Grid</button>
+      </div>
+      {weeklyBreakdown === "picks" ? <MobileEpisodePicks episode={currentWeek} rows={rows} scoreboard={scoreboard} memberHues={memberHues} memberDisplayNames={memberDisplayNames} /> : <>
       {eliminated.length > 0 && <aside className="mobile-eliminated-banner" aria-label="Eliminated this episode">
         <span className="mobile-eliminated-label">OUT THIS EPISODE</span>
         <div className="mobile-eliminated-players">{eliminated.map((row) => <CastawayIdentity key={row.Name} name={row.Name} eliminated={false} />)}</div>
@@ -416,12 +469,13 @@ function MobileDashboard(props) {
             <strong className="mobile-weekly-score"><Points value={row.Score} highlightPositive /><span className="mobile-expand-control" aria-hidden="true"><span className="mobile-expand-open"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span><span className="mobile-expand-close"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg></span></span></strong>
           </summary>
           <div className="mobile-weekly-breakdown">
+            <div className="mobile-picked-by"><span className="muted">Picked by</span><div className="mobile-chip-list">{row.Users.length ? row.Users.map((user) => <MemberTag key={user} username={user} hue={memberHues.get(user)} />) : <span className="muted">Not picked</span>}</div></div>
             <h2>How they scored</h2>
             {rules.length ? <ul className="mobile-scoring-rules">{rules.map((rule, index) => <li key={rule.Rule + index}><span>{rule.Rule}</span><Points value={rule.Point} highlightPositive /></li>)}</ul> : <p className="muted">No scoring details available.</p>}
-            <div className="mobile-picked-by"><span className="muted">Picked by</span><div className="mobile-chip-list">{row.Users.length ? row.Users.map((user) => <MemberTag key={user} username={user} hue={memberHues.get(user)} />) : <span className="muted">Not picked</span>}</div></div>
           </div>
         </details>;
       })}</div>
+      </>}
     </section>;
   }
 
