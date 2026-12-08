@@ -461,7 +461,7 @@ select {
 }
 @media (prefers-reduced-motion: no-preference) {
   .scoreboard-chart-bar {
-    transition: width 250ms ease, left 250ms ease;
+    transition: width 550ms ease-out, left 550ms ease-out;
   }
 }
 .weekly-table-scroll {

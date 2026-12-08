@@ -390,7 +390,7 @@ function ScoreboardPointsChart({ scoreboard, episodes, history, memberHues, memb
       const nextEpisode = episodeIndex + 1;
       setSelectedEpisode(nextEpisode);
       if (nextEpisode === lastEpisodeIndex) setPlaying(false);
-    }, 1000);
+    }, 1800);
     return () => window.clearTimeout(timer);
   }, [playing, episodeIndex, lastEpisodeIndex]);
 
@@ -430,7 +430,7 @@ function ScoreboardPointsChart({ scoreboard, episodes, history, memberHues, memb
 
       const animation = row.animate(
         [{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }],
-        { duration: 350, easing: "ease-out" },
+        { duration: 550, easing: "ease-out" },
       );
       animations.set(row, animation);
     }
