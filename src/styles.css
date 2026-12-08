@@ -320,6 +320,133 @@ select {
   height: clamp(200px, calc(100vh - 368px), 680px);
   overflow: auto;
 }
+.scoreboard-points-chart {
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.mobile-page .scoreboard-points-chart {
+  margin: 0;
+  padding: 10px 6px;
+}
+.scoreboard-points-chart figcaption {
+  font-weight: 700;
+}
+.scoreboard-chart-playback {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.scoreboard-chart-playback button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 54px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--selected);
+  color: #fff;
+  font-size: 11px;
+}
+.scoreboard-chart-playback button svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+.scoreboard-chart-playback input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--green);
+}
+.scoreboard-chart-bars {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scoreboard-chart-bars li {
+  display: grid;
+  grid-template-columns: clamp(145px, 42%, 240px) minmax(0, 1fr) 8ch;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+.scoreboard-chart-member {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.scoreboard-chart-rank {
+  flex: 0 0 auto;
+  min-width: 2.5ch;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.scoreboard-chart-bars .member-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scoreboard-chart-member-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.scoreboard-chart-member-name > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scoreboard-chart-track {
+  position: relative;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--selected);
+}
+.scoreboard-chart-bar {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+}
+.scoreboard-chart-zero {
+  position: absolute;
+  inset-block: -2px;
+  width: 1px;
+  background: var(--muted);
+}
+.scoreboard-chart-value {
+  display: grid;
+  grid-template-columns: 1fr 3.5ch;
+  align-items: baseline;
+  gap: 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.scoreboard-chart-episode-points {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scoreboard-chart-bar {
+    transition: width 250ms ease, left 250ms ease;
+  }
+}
 .weekly-table-scroll {
   height: clamp(200px, calc(100vh - 368px), 680px);
   overflow: auto;
@@ -1558,13 +1685,17 @@ dialog input {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 3px;
+  gap: 6px;
 }
 .mobile-rank-movement {
+  flex: 0 0 4ch;
   font-size: 9px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.mobile-score-rank-group .mobile-rank-movement {
+  text-align: center;
 }
 .mobile-rank-movement.up {
   color: #55d995;
@@ -1573,6 +1704,7 @@ dialog input {
   color: #f17f7f;
 }
 .mobile-last-episode-points {
+  flex: 0 0 4.5ch;
   color: var(--muted);
   font-size: 10px;
   font-weight: 500;
@@ -1580,7 +1712,12 @@ dialog input {
   white-space: nowrap;
 }
 .mobile-score-expander .mobile-weekly-score {
-  gap: 12px;
+  gap: 8px;
+}
+.mobile-score-expander .mobile-weekly-score > :first-child {
+  flex: 0 0 4ch;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 .mobile-score-member .member-tag {
   flex: 0 1 auto;

@@ -347,6 +347,178 @@ function MobileEpisodePicks({ episode, rows, scoreboard, memberHues, memberDispl
   );
 }
 
+function ScoreboardViewToggle({ trends, onChange }) {
+  return (
+    <div className="metric-toggle" role="group" aria-label="Scoreboard view">
+      <button type="button" className={!trends ? "active" : ""} aria-pressed={!trends} onClick={() => onChange(false)}>Standings</button>
+      <button type="button" className={trends ? "active" : ""} aria-pressed={trends} onClick={() => onChange(true)}>Trends</button>
+    </div>
+  );
+}
+
+function RankMovement({ places }) {
+  if (!places) return <span className="mobile-rank-movement" aria-hidden="true" />;
+  const up = places > 0;
+  return <span className={`mobile-rank-movement ${up ? "up" : "down"}`} aria-label={`${up ? "Up" : "Down"} ${Math.abs(places)} places`}>
+    {up ? "↑" : "↓"}{Math.abs(places)}
+  </span>;
+}
+
+function ranksFromTotals(totals) {
+  if (!totals) return new Map();
+  const standings = [...totals].sort((left, right) => right[1] - left[1]);
+  let rank = 0;
+  return new Map(standings.map(([username, points], index) => {
+    if (index === 0 || points !== standings[index - 1][1]) rank = index + 1;
+    return [username, rank];
+  }));
+}
+
+function ScoreboardPointsChart({ scoreboard, episodes, history, memberHues, memberDisplayNames }) {
+  const [selectedEpisode, setSelectedEpisode] = useState(null);
+  const [playing, setPlaying] = useState(false);
+  const barList = useRef(null);
+  const barPositions = useRef(new Map());
+  const barAnimations = useRef(new Map());
+  const lastEpisodeIndex = episodes.length - 1;
+  const episodeIndex = Math.min(selectedEpisode ?? lastEpisodeIndex, lastEpisodeIndex);
+  const episodeLabel = `Episode ${episodeNumber(episodes[episodeIndex])}`;
+
+  useEffect(() => {
+    if (!playing || episodeIndex >= lastEpisodeIndex) return;
+    const timer = window.setTimeout(() => {
+      const nextEpisode = episodeIndex + 1;
+      setSelectedEpisode(nextEpisode);
+      if (nextEpisode === lastEpisodeIndex) setPlaying(false);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [playing, episodeIndex, lastEpisodeIndex]);
+
+  function togglePlayback() {
+    if (!playing && episodeIndex === lastEpisodeIndex) setSelectedEpisode(0);
+    setPlaying(!playing);
+  }
+
+  const scores = history.flatMap((totals) => [...totals.values()]);
+  const min = Math.min(0, ...scores);
+  const max = Math.max(1, ...scores);
+  const range = max - min;
+  const totals = history[episodeIndex];
+  const ranks = ranksFromTotals(totals);
+  const previousRanks = ranksFromTotals(history[episodeIndex - 1]);
+  const members = [...scoreboard].sort((left, right) =>
+    (totals.get(right.Username) ?? -Infinity) - (totals.get(left.Username) ?? -Infinity) || left.Username.localeCompare(right.Username));
+
+  useLayoutEffect(() => {
+    const positions = new Map();
+    const animations = new Map();
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    for (const row of barList.current.children) {
+      const previousTop = barPositions.current.get(row);
+      const activeAnimation = barAnimations.current.get(row);
+      const animatedTop = activeAnimation && row.getBoundingClientRect().top;
+      activeAnimation?.cancel();
+
+      const top = row.offsetTop;
+      positions.set(row, top);
+      if (reduceMotion || previousTop === undefined) continue;
+
+      const remainingOffset = activeAnimation ? animatedTop - row.getBoundingClientRect().top : 0;
+      const offset = previousTop - top + remainingOffset;
+      if (Math.abs(offset) < 1) continue;
+
+      const animation = row.animate(
+        [{ transform: `translateY(${offset}px)` }, { transform: "translateY(0)" }],
+        { duration: 350, easing: "ease-out" },
+      );
+      animations.set(row, animation);
+    }
+
+    barPositions.current = positions;
+    barAnimations.current = animations;
+  }, [totals]);
+
+  return <figure className="scoreboard-points-chart">
+    <figcaption>Total points through {episodeLabel}</figcaption>
+    <div className="scoreboard-chart-playback">
+      <button type="button" onClick={togglePlayback} disabled={lastEpisodeIndex === 0}>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          {playing ? <path d="M4 3h3v10H4zm5 0h3v10H9z" /> : <path d="M5 3v10l8-5z" />}
+        </svg>
+        {playing ? "Pause" : "Play"}
+      </button>
+      <input
+        type="range"
+        min="0"
+        max={lastEpisodeIndex}
+        value={episodeIndex}
+        aria-label="Chart episode"
+        aria-valuetext={episodeLabel}
+        disabled={lastEpisodeIndex === 0}
+        onChange={(event) => {
+          setPlaying(false);
+          setSelectedEpisode(Number(event.target.value));
+        }}
+      />
+    </div>
+    <ol ref={barList} className="scoreboard-chart-bars" aria-label={`Member points through ${episodeLabel}`}>
+      {members.map((member) => {
+        const { Username } = member;
+        const points = totals.get(Username);
+        const episodePoints = member[episodes[episodeIndex]];
+        const value = points ?? 0;
+        const hue = memberHues.get(Username) ?? 0;
+        const rank = ranks.get(Username);
+        const previousRank = previousRanks.get(Username);
+        const displayName = memberDisplayNames.get(Username);
+        return <li key={Username}>
+          <div className="scoreboard-chart-member">
+            <span className="scoreboard-chart-rank">{rank === undefined ? "—" : `#${rank}`}</span>
+            <RankMovement places={previousRank === undefined ? 0 : previousRank - rank} />
+            <div className="scoreboard-chart-member-name">
+              <MemberTag username={Username} hue={hue} />
+              {displayName && displayName !== Username && <span title={displayName}>{displayName}</span>}
+            </div>
+          </div>
+          <div className="scoreboard-chart-track" aria-hidden="true">
+            {min < 0 && <span className="scoreboard-chart-zero" style={{ left: `${-min * 100 / range}%` }} />}
+            <span className="scoreboard-chart-bar" style={{
+              left: `${(Math.min(0, value) - min) * 100 / range}%`,
+              width: `${Math.abs(value) * 100 / range}%`,
+              backgroundColor: `hsl(${hue} 65% 58%)`,
+            }} />
+          </div>
+          <div className="scoreboard-chart-value">
+            <Points value={points} />
+            <span className="scoreboard-chart-episode-points" aria-label={`${episodeLabel} points: ${episodePoints ?? "unrecorded"}`}>
+              {episodePoints > 0 ? "+" : ""}{episodePoints ?? "—"}
+            </span>
+          </div>
+        </li>;
+      })}
+    </ol>
+  </figure>;
+}
+
+function ScoreboardTrends({ scoreboard, episodes, memberHues, memberDisplayNames }) {
+  const scoredEpisodes = episodes.filter((episode) => scoreboard.some((row) => Number.isFinite(row[episode])));
+  const totals = new Map();
+  const history = scoredEpisodes.map((episode) => {
+    for (const row of scoreboard) {
+      if (Number.isFinite(row[episode])) {
+        totals.set(row.Username, (totals.get(row.Username) ?? 0) + row[episode]);
+      }
+    }
+
+    return new Map(totals);
+  });
+
+  if (!scoredEpisodes.length) return <p className="empty">No episode points recorded yet.</p>;
+
+  return <ScoreboardPointsChart scoreboard={scoreboard} episodes={scoredEpisodes} history={history} memberHues={memberHues} memberDisplayNames={memberDisplayNames} />;
+}
+
 function MobileDashboard(props) {
   const {
     page, data, episodes, members, scoreboard, visibleCastaways, currentWeek,
@@ -355,7 +527,7 @@ function MobileDashboard(props) {
     analytics, analyticsPlayers, setAnalyticsPlayers, analyticsEpisode, setAnalyticsEpisode, setWeek,
     contestantMetric, setContestantMetric, scoringView,
     setScoringView, search, setSearch, scoringRuleRows, scoringEvents, scoringCastawayDetails, closeMember,
-    closeCastaway,
+    closeCastaway, scoreboardTrends, setScoreboardTrends,
   } = props;
   const [scorePeriod, setScorePeriod] = useState(() => sessionStorage.getItem("survivor-score-period") || "total");
   const [castawayQuery, setCastawayQuery] = useState("");
@@ -375,6 +547,12 @@ function MobileDashboard(props) {
   };
 
   if (page === "Scoreboard") {
+    if (scoreboardTrends) return <section className="mobile-page">
+      <div className="section-heading"><div><h1>Scoreboard</h1><p className="mobile-subtitle">League standings by points</p></div></div>
+      <ScoreboardViewToggle trends={scoreboardTrends} onChange={setScoreboardTrends} />
+      <ScoreboardTrends scoreboard={scoreboard} episodes={episodes} memberHues={memberHues} memberDisplayNames={memberDisplayNames} />
+    </section>;
+
     const rows = scoreboard.map((row) => ({ ...row, MobilePoints: activeScorePeriod === "total" ? row.Points : row[activeScorePeriod] }))
       .sort((a, b) => (b.MobilePoints ?? -Infinity) - (a.MobilePoints ?? -Infinity) || a.Username.localeCompare(b.Username));
     const latestEpisode = episodes.at(-1);
@@ -396,6 +574,7 @@ function MobileDashboard(props) {
     let previous;
     return <section className="mobile-page">
       <div className="section-heading"><div><h1>Scoreboard</h1><p className="mobile-subtitle">League standings by points</p></div></div>
+      <ScoreboardViewToggle trends={scoreboardTrends} onChange={setScoreboardTrends} />
       <MobileEpisodePicker episodes={episodes} value={activeScorePeriod} includeTotal onChange={chooseScorePeriod} />
       <div className="mobile-card-list">{rows.map((row, index) => {
         if (index === 0 || row.MobilePoints !== previous) rank = index + 1;
@@ -408,7 +587,7 @@ function MobileDashboard(props) {
           else if (openScoreboardMember === row.Username) setOpenScoreboardMember("");
         }}>
           <summary className="mobile-weekly-summary">
-            <span className="mobile-score-rank-group"><span className="mobile-rank">{rank}</span>{activeScorePeriod === "total" && rankMovement !== 0 && <span className={`mobile-rank-movement ${rankMovement > 0 ? "up" : "down"}`} aria-label={`${rankMovement > 0 ? "Up" : "Down"} ${Math.abs(rankMovement)} places`}>{rankMovement > 0 ? "↑" : "↓"}{Math.abs(rankMovement)}</span>}</span>
+            <span className="mobile-score-rank-group"><span className="mobile-rank">{rank}</span><RankMovement places={activeScorePeriod === "total" ? rankMovement : 0} /></span>
             <span className="mobile-score-member"><MemberTag username={row.Username} hue={memberHues.get(row.Username)} /><span className="mobile-score-display-name">{memberDisplayNames.get(row.Username) || row.Username}</span></span>
             <strong className="mobile-weekly-score"><Points value={row.MobilePoints} seasonTotal />{activeScorePeriod === "total" && <span className="mobile-last-episode-points" aria-label={`Last episode points: ${lastEpisodePoints > 0 ? "+" : ""}${lastEpisodePoints}`}>{lastEpisodePoints > 0 ? "+" : lastEpisodePoints < 0 ? "−" : ""}{Math.abs(lastEpisodePoints)}</span>}<span className="mobile-expand-control" aria-hidden="true"><span className="mobile-expand-open"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span><span className="mobile-expand-close"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg></span></span></strong>
           </summary>
@@ -1052,6 +1231,7 @@ function RulesDialog({ rules, onClose }) {
   );
 }
 function App() {
+  const [scoreboardTrends, setScoreboardTrends] = useState(false);
   const [viewState, setViewState] = useState(() => readViewState(new URL(window.location.href)));
   const [mobileView, setMobileView] = useState(() => {
     const saved = localStorage.getItem("survivor-display-mode");
@@ -1742,6 +1922,8 @@ function App() {
             episodes={episodes}
             members={members}
             scoreboard={scoreboard}
+            scoreboardTrends={scoreboardTrends}
+            setScoreboardTrends={setScoreboardTrends}
             visibleCastaways={visibleCastaways}
             currentWeek={currentWeek}
             weekIndex={weekIndex}
@@ -1978,7 +2160,9 @@ function App() {
             <section>
               <div className="section-heading">
                 <h1>Scoreboard</h1>
+                <ScoreboardViewToggle trends={scoreboardTrends} onChange={setScoreboardTrends} />
               </div>
+              {scoreboardTrends ? <ScoreboardTrends scoreboard={scoreboard} episodes={episodes} memberHues={memberHues} memberDisplayNames={memberDisplayNames} /> : <>
               <Table
                 rows={scoreboard}
                 initial={{ key: "Rank", direction: 1 }}
@@ -2114,6 +2298,7 @@ function App() {
                   Least points for the episode
                 </span>
               </div>
+              </>}
             </section>
           )}
           {!mobileView && page === "Weekly Scores" && (
