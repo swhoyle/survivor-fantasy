@@ -587,7 +587,7 @@ function MobileDashboard(props) {
           else if (openScoreboardMember === row.Username) setOpenScoreboardMember("");
         }}>
           <summary className="mobile-weekly-summary">
-            <span className="mobile-score-rank-group"><span className="mobile-rank">{rank}</span><RankMovement places={activeScorePeriod === "total" ? rankMovement : 0} /></span>
+            <span className="mobile-score-rank-group"><span className="mobile-rank">{rank}</span>{activeScorePeriod === "total" && rankMovement !== 0 && <RankMovement places={rankMovement} />}</span>
             <span className="mobile-score-member"><MemberTag username={row.Username} hue={memberHues.get(row.Username)} /><span className="mobile-score-display-name">{memberDisplayNames.get(row.Username) || row.Username}</span></span>
             <strong className="mobile-weekly-score"><Points value={row.MobilePoints} seasonTotal />{activeScorePeriod === "total" && <span className="mobile-last-episode-points" aria-label={`Last episode points: ${lastEpisodePoints > 0 ? "+" : ""}${lastEpisodePoints}`}>{lastEpisodePoints > 0 ? "+" : lastEpisodePoints < 0 ? "−" : ""}{Math.abs(lastEpisodePoints)}</span>}<span className="mobile-expand-control" aria-hidden="true"><span className="mobile-expand-open"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></span><span className="mobile-expand-close"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg></span></span></strong>
           </summary>
